@@ -483,6 +483,12 @@ function showCard(i) {
 
 const phone = matchMedia("(max-width: 820px)");
 const mapcol = document.getElementById("mapcol");
+// Scroll just enough to bring a line fully into view (below the pinned map on phones).
+function reveal(el) {
+  const top = phone.matches ? mapcol.getBoundingClientRect().bottom : 0, r = el.getBoundingClientRect();
+  if (r.bottom > innerHeight - 8) scrollBy({ top: r.bottom - innerHeight + 40, behavior: "smooth" });
+  else if (r.top < top + 8) scrollBy({ top: r.top - top - 40, behavior: "smooth" });
+}
 function keepVisible(el) {
   const top = mapcol.getBoundingClientRect().bottom, r = el.getBoundingClientRect();
   if (r.top < top + 8 || r.bottom > innerHeight - 8)
@@ -530,7 +536,7 @@ document.addEventListener("keydown", e => {
   const from = at >= 0 ? at : current >= 0 ? current : step > 0 ? -1 : buttons.length;
   const next = Math.max(0, Math.min(buttons.length - 1, isFinite(step) ? from + step : step > 0 ? buttons.length - 1 : 0));
   buttons[next].focus({ preventScroll: true });
-  buttons[next].scrollIntoView({ block: "nearest", behavior: "smooth" });
+  reveal(buttons[next]);
 });
 
 // Opening ripple: a soft highlight runs down the list and each pin pops on the island at the
@@ -541,11 +547,11 @@ function ripple() {
   const spots = items.filter(it => !it.everywhere);
   spots.forEach((it, k) => {
     const [btn, pin] = it.els;
-    rippleTimers.push(setTimeout(() => { btn.classList.add("peek"); pin.classList.add("peek"); }, k * 170));
+    rippleTimers.push(setTimeout(() => { btn.classList.add("peek"); pin.classList.add("peek"); reveal(btn); }, k * 170));
     rippleTimers.push(setTimeout(() => { btn.classList.remove("peek"); pin.classList.remove("peek"); }, k * 170 + 650));
   });
   // when the wave finishes, open the first idea
-  rippleTimers.push(setTimeout(() => activate(0), spots.length * 170 + 800));
+  rippleTimers.push(setTimeout(() => { activate(0); reveal(items[0].els[0]); }, spots.length * 170 + 800));
 }
 function stopRipple() {
   if (!rippling) return;
