@@ -123,6 +123,9 @@
   }
   .idea.on { transform: translateX(6px); }
   .idea.on .t { background-size: 100% 62%; }
+  /* "peek": the idle ripple that shows each line belongs to a pin */
+  .idea.peek .t { background-size: 100% 62%; transition-duration: .3s; }
+  .idea.peek .at svg { fill: var(--green); transform: scale(1.25) translateY(-1px); }
   .idea.on .n { color: var(--green); transform: scale(1.25); }
   .idea.on .heart { opacity: 1; transform: scale(1) rotate(-8deg); }
   .idea:focus-visible { outline: 2px dashed var(--green); outline-offset: 2px; }
@@ -202,6 +205,8 @@
     opacity: 0; transition: opacity .2s, transform .25s; pointer-events: none;
   }
   .pin.on { z-index: 3; }
+  .pin.peek .bob { transform: translateY(-5px) scale(1.35); }
+  .pin.peek path { fill: var(--green); }
   .pin.on .bob { --ps: 1.7; transform: scale(var(--ps)); animation: bob 1.1s ease-in-out .35s infinite; }
   .everywhere .pin.on .bob { --ps: 1.3; }
   .everywhere .pin.on i { opacity: 0; }
@@ -486,6 +491,7 @@ function keepVisible(el) {
 
 let current = -1;
 function activate(i) {
+  if (i >= 0) stopRipple();
   if (i === current) return;
   if (current >= 0) items[current].els.forEach(el => el.classList.remove("on"));
   current = i;
@@ -526,6 +532,28 @@ document.addEventListener("keydown", e => {
   buttons[next].focus({ preventScroll: true });
   buttons[next].scrollIntoView({ block: "nearest", behavior: "smooth" });
 });
+
+// Idle ripple: until they touch anything, a soft highlight runs down the list and each pin pops
+// on the island at the same moment, so it's clear the lines and the map go together.
+let rippling = !matchMedia("(prefers-reduced-motion: reduce)").matches, rippleTimers = [];
+function ripple() {
+  if (!rippling) return;
+  const spots = items.filter(it => !it.everywhere);
+  spots.forEach((it, k) => {
+    const [btn, pin] = it.els;
+    rippleTimers.push(setTimeout(() => { btn.classList.add("peek"); pin.classList.add("peek"); }, k * 170));
+    rippleTimers.push(setTimeout(() => { btn.classList.remove("peek"); pin.classList.remove("peek"); }, k * 170 + 650));
+  });
+  rippleTimers.push(setTimeout(ripple, spots.length * 170 + 5000));
+}
+function stopRipple() {
+  if (!rippling) return;
+  rippling = false;
+  rippleTimers.forEach(clearTimeout);
+  document.querySelectorAll(".peek").forEach(el => el.classList.remove("peek"));
+}
+["pointerdown", "keydown"].forEach(t => addEventListener(t, stopRipple, { once: true }));
+setTimeout(ripple, 1400);
 
 // Each frame, put every pin and label where the browser drew its anchor on the tilted island.
 (function follow() {
