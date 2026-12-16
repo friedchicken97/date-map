@@ -533,8 +533,8 @@ document.addEventListener("keydown", e => {
   buttons[next].scrollIntoView({ block: "nearest", behavior: "smooth" });
 });
 
-// Idle ripple: until they touch anything, a soft highlight runs down the list and each pin pops
-// on the island at the same moment, so it's clear the lines and the map go together.
+// Opening ripple: a soft highlight runs down the list and each pin pops on the island at the
+// same moment, so it's clear the lines and the map go together; then the first idea opens.
 let rippling = !matchMedia("(prefers-reduced-motion: reduce)").matches, rippleTimers = [];
 function ripple() {
   if (!rippling) return;
@@ -544,7 +544,8 @@ function ripple() {
     rippleTimers.push(setTimeout(() => { btn.classList.add("peek"); pin.classList.add("peek"); }, k * 170));
     rippleTimers.push(setTimeout(() => { btn.classList.remove("peek"); pin.classList.remove("peek"); }, k * 170 + 650));
   });
-  rippleTimers.push(setTimeout(ripple, spots.length * 170 + 5000));
+  // when the wave finishes, open the first idea
+  rippleTimers.push(setTimeout(() => activate(0), spots.length * 170 + 800));
 }
 function stopRipple() {
   if (!rippling) return;
